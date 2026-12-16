@@ -11,7 +11,7 @@ export async function POST(req: Request) {
   const { text } = (await req.json().catch(() => ({}))) as { text?: string }
   const line = speakable(String(text ?? "")).slice(0, 1200)
   if (!line) return bad("متنی برای خواندن نیست.")
-  const refusal = await guard(await whoIs(), "voice")
+  const { refusal } = await guard(await whoIs(), "voice")
   if (refusal) return bad(refusal, 429)
 
   let session: { close: () => void } | null = null

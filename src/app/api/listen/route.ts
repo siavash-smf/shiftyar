@@ -9,7 +9,7 @@ export const maxDuration = 60
 export async function POST(req: Request) {
   const audio = Buffer.from(await req.arrayBuffer())
   if (audio.length < 4000 || audio.length > 2_500_000) return bad("صدا خیلی کوتاه یا خیلی بلند بود. دوباره بگو.")
-  const refusal = await guard(await whoIs(), "voice")
+  const { refusal } = await guard(await whoIs(), "voice")
   if (refusal) return bad(refusal, 429)
   try {
     const r = await gemini().models.generateContent({
