@@ -5,6 +5,9 @@ import type { Doc, Hit } from "./types"
 
 // RAG in miniature: split the documents, search them by word and by meaning, return the best pieces with their source.
 
+// A visitor may bring their own documents, so the number of pieces one search has to score is capped.
+const MAX_CHUNKS = 400
+
 type Chunk = { doc: string; title: string; date: string; text: string }
 
 const dateOf = (d: Doc) => {
@@ -15,11 +18,12 @@ const dateOf = (d: Doc) => {
 }
 
 export function chunk(docs: Doc[]): Chunk[] {
-  return docs.flatMap((d) => {
+  const all = docs.flatMap((d) => {
     const base = { doc: d.id, title: d.title, date: dateOf(d) }
     const parts = d.text.length > 900 ? d.text.split(/\n(?=## )/) : [d.text]
     return parts.map((text) => ({ ...base, text: text.trim() })).filter((c) => c.text)
   })
+  return all.slice(0, MAX_CHUNKS)
 }
 
 // Meaning vectors, remembered by text so a document is only embedded once per server instance.
@@ -52,11 +56,20 @@ export async function searchKnowledge(docs: Doc[], query: string, top = 4): Prom
   const bags = bodies.map(words)
   const avg = bags.reduce((s, b) => s + b.length, 0) / bags.length
   const q = [...new Set(words(query))]
-  const byWord = bags.map((bag) =>
+  // Count once, up front: how often each query word is in each piece (tf), and in how many pieces it appears (df).
+  const asked = new Set(q)
+  const inPieces = new Map<string, number>()
+  const counts = bags.map((bag) => {
+    const tfs = new Map<string, number>()
+    for (const w of bag) if (asked.has(w)) tfs.set(w, (tfs.get(w) ?? 0) + 1)
+    for (const w of tfs.keys()) inPieces.set(w, (inPieces.get(w) ?? 0) + 1)
+    return tfs
+  })
+  const byWord = bags.map((bag, i) =>
     q.reduce((sum, w) => {
-      const tf = bag.filter((x) => x === w).length
+      const tf = counts[i].get(w) ?? 0
       if (!tf) return sum
-      const df = bags.filter((b) => b.includes(w)).length
+      const df = inPieces.get(w) ?? 0
       return sum + (Math.log(1 + (bags.length - df + 0.5) / (df + 0.5)) * tf * 2.2) / (tf + 1.2 * (0.25 + (0.75 * bag.length) / avg))
     }, 0),
   )

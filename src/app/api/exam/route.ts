@@ -1,6 +1,6 @@
 import { CASES } from "@/lib/cases"
-import { sitCase } from "@/lib/exam"
-import { addSpend, guard, whoIs } from "@/lib/guards"
+import { mostCaseCost, sitCase } from "@/lib/exam"
+import { guard, whoIs } from "@/lib/guards"
 import { bad, examBody, fullSetup } from "@/lib/request"
 
 export const maxDuration = 120
@@ -11,14 +11,14 @@ export async function POST(req: Request) {
   if (!parsed.success || !found) return bad("این سؤال امتحان پیدا نشد یا تغییرهایت از اندازه‌ی مجاز بزرگ‌تر است.")
   // The exam always sits on Haiku: a full round on Sonnet costs about twenty times more.
   const setup = { ...fullSetup(parsed.data.setup), brain: "haiku" as const }
-  const refusal = await guard(await whoIs(), "chat")
-  if (refusal) return bad(refusal, 429)
+  const gate = await guard(await whoIs(), "chat", mostCaseCost(found, setup))
+  if (gate.refusal !== null) return bad(gate.refusal, 429)
   try {
-    const result = await sitCase(found, setup)
-    await addSpend(result.costUsd)
-    return Response.json(result)
+    return Response.json(await sitCase(found, setup, gate.hold.charge))
   } catch (e) {
     console.error("exam", e)
     return bad("این سؤال اجرا نشد. دوباره امتحان کن.", 500)
+  } finally {
+    await gate.hold.release()
   }
 }
