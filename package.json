@@ -1,0 +1,30 @@
+{
+  "name": "shiftyar-app",
+  "private": true,
+  "version": "0.1.0",
+  "scripts": {
+    "dev": "next dev -p 3920",
+    "build": "next build",
+    "start": "next start -p 3920",
+    "typecheck": "tsc --noEmit",
+    "exam": "tsx --env-file=.env.local scripts/exam.mts"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.21.0",
+    "@google/genai": "^3.10.0",
+    "@vercel/functions": "^4.0.1",
+    "lucide-react": "^1.92.0",
+    "next": "^16.4.6",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "ws": "^8.23.2",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.5",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "tsx": "^4.23.16",
+    "typescript": "^5.9.3"
+  }
+}
